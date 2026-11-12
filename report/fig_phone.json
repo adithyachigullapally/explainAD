@@ -1,0 +1,375 @@
+{
+ "auroc": 45.21198830409357,
+ "photos": [
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0040 (1) (1) (1) (1).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0041 (1) (1) (1)-XMyFGq.jpg",
+   "p": 0.968
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0042 (1) (1) (1)-PDLjJl.jpg",
+   "p": 0.965
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0043 (1) (1) (1)-bPeVId.jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0044 (1) (1) (1)-nwwa0M.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0045 (1) (1) (1)-ugD5e2.jpg",
+   "p": 0.962
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0046 (1) (1) (1)-rluuvF.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0047 (1) (1) (1)-CVtap7.jpg",
+   "p": 0.965
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0048 (1) (1) (1)-nqBEhA.jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0049 (1) (1) (1)-Ep3AVq.jpg",
+   "p": 0.963
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0050 (1) (1) (1)-3MVVyg.jpg",
+   "p": 0.963
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0051 (1) (1) (1)-WuzwEu.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0052 (1) (1) (1) (1)-n1lx73.jpg",
+   "p": 0.963
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0053 (1) (1) (1)-ZWBhUN.jpg",
+   "p": 0.965
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0054 (1) (1)-F309XW.jpg",
+   "p": 0.965
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0055 (1) (1) (1)-My4kmh.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0057 (1) (1) (1)-5P93Mf.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0058 (1) (1).jpg",
+   "p": 0.966
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0059 (1) (1) (1).jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0060 (1) (1) (1)-U8VrJj.jpg",
+   "p": 0.965
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0061 (1) (1) (1).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0063 (1) (1) (1).jpg",
+   "p": 0.966
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0064 (1) (1) (1)-312WKn.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0065 (1) (1) (1)-j72Vz6.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0066 (1) (1) (1)-OFSqZp.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0067 (1) (1).jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0069 (1) (1).jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0070 (1) (1).jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0071 (1) (1)-8aWu8C.jpg",
+   "p": 0.963
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0072 (1) (1) (1).jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0073 (1) (1) (1).jpg",
+   "p": 0.963
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0074 (1) (1) (1)-tQBVsx.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0075 (1) (1) (1)-8Ert1C.jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0076 (1) (1) (1).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0077 (1) (1) (1).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0078 (1) (1) (1).jpg",
+   "p": 0.963
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0000 (1) (1)-9h02Qh.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0001 (1) (1) (1)-1RPAkJ.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0002 (1)-5H80iS.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0003 (1)-3mzzfY.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0004 (1)-0EurcW.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0005 (1)-0d3XzM.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0006 (1)-1iLupr.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0007 (1)-5KhtkP.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0008-5hJjgC.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0009-10p9lE.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0010-FRSNBC.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0011-1F06Mb.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0012-0NtRyJ.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0013-5kbcRf.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0014-4eoVHJ.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0015-BfnZ7E.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0016-4BZkkb.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0017-DBW5XO.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0018-5lDb2Y.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0019-6yuMww.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0020-b7oqaD.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0021-CneNpn.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0022-3oVtnm.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0023-6SZaOL.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0024-c20HHA.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0025-0A77XY.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0026-4cRIFl.jpg",
+   "p": 0.963
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0027-1TGwFe.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0028-5ekPxM.jpg",
+   "p": 0.969
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0029-0W5YUM.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0031-7heivX.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0032-9uXuM6.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0033-08SpcI.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0034-1NgbtK.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0036-3Z9aq2.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0037-4mgGsV.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0038-7e7rA0.jpg",
+   "p": 0.966
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0039-BPyS9J.jpg",
+   "p": 0.966
+  }
+ ]
+}

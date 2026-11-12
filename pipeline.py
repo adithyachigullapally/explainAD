@@ -160,11 +160,13 @@ def object_mask(cls: str, segs: np.ndarray) -> np.ndarray:
     return segs != bg_cluster(cls)
 
 
-OPS: list = []   # (cls, seed, arm, recall %, false-alarm %) at threshold 0.5, held-out images
+OPS: list = []   # (cls, seed, arm, TP, FN, FP, TN) at threshold 0.5, held-out images
 DEMO_HEADS = {"SAM object/bg + DINO + CLIP": "head", "with 3D scanner: + real depth": "head3d"}
 
 
 def evaluate(cls: str, feats=None) -> list[tuple]:
+    """SegAD protocol for one class: per seed, train each setup's head on validation/good + 10 random defective
+    test images, score all remaining test images. Returns AUROC rows; fills OPS (confusion counts at 0.5)."""
     todo = paths(cls, "validation") + paths(cls, "test")
     split = np.array([p.parts[-4] for p in todo])
     groups = np.array([group_of(p.parts[-3]) for p in todo])
@@ -179,7 +181,9 @@ def evaluate(cls: str, feats=None) -> list[tuple]:
             p = clf.predict_proba(Xa)[:, 1]
             if arm in DEMO_HEADS:
                 m = ~tr
-                OPS.append((cls, seed, arm, 100 * (p[m & (y == 1)] >= .5).mean(), 100 * (p[m & (y == 0)] >= .5).mean()))
+                hit = p >= .5   # defect predicted
+                OPS.append((cls, seed, arm, (m & hit & (y == 1)).sum(), (m & ~hit & (y == 1)).sum(),
+                            (m & hit & (y == 0)).sum(), (m & ~hit & (y == 0)).sum()))
             for g in ("all", "geometric", "surface", "mixed"):
                 m = ~tr & ((y == 0) | ((groups == g) if g != "all" else True))
                 if (y[m] == 1).any():
@@ -205,10 +209,32 @@ def report(classes: list[str], feats=None, name: str = "report") -> None:
     print(txt)
     if not OPS:   # improve.py / improve2.py arms are not demo heads: keep the existing file
         return
-    op = pd.DataFrame(OPS, columns=["cls", "seed", "arm", "recall", "false_alarm"])
-    op = op.groupby(["arm", "cls"])[["recall", "false_alarm"]].mean().round(1)
+    c = pd.DataFrame(OPS, columns=["cls", "seed", "arm", "tp", "fn", "fp", "tn"])
+    c["recall"], c["false_alarm"] = 100 * c.tp / (c.tp + c.fn), 100 * c.fp / (c.fp + c.tn)
+    op = c.groupby(["arm", "cls"])[["recall", "false_alarm"]].mean().round(1)
     (RESULTS / f"operating_point{name[6:]}.txt").write_text("Threshold 0.5, held-out images, mean over seeds (%):\n"
                                                  + op.to_string(), encoding="utf-8")
+    (RESULTS / f"classification{name[6:]}.txt").write_text(classification_report(c), encoding="utf-8")
+
+
+def classification_report(c: pd.DataFrame) -> str:
+    """Accuracy, precision, recall, F1 and the confusion matrix at threshold 0.5 on the held-out images.
+    Counts are summed over classes within a seed; metrics are the mean / SD over the seeds."""
+    s = c.groupby(["arm", "seed"])[["tp", "fn", "fp", "tn"]].sum()
+    m = pd.DataFrame({"accuracy": (s.tp + s.tn) / s.sum(axis=1), "precision": s.tp / (s.tp + s.fp),
+                      "recall": s.tp / (s.tp + s.fn), "specificity": s.tn / (s.tn + s.fp)})
+    m["f1"] = 2 * m.precision * m.recall / (m.precision + m.recall)
+    m = (100 * m).groupby("arm").agg(["mean", "std"]).round(1)
+    cm = s.groupby("arm").mean().round(1)
+    k = c.groupby(["arm", "cls"])[["tp", "fn", "fp", "tn"]].sum()   # per class, pooled over seeds
+    per_cls = pd.DataFrame({"accuracy": (k.tp + k.tn) / k.sum(axis=1), "precision": k.tp / (k.tp + k.fp),
+                            "recall": k.tp / (k.tp + k.fn)})
+    per_cls["f1"] = 2 * per_cls.precision * per_cls.recall / (per_cls.precision + per_cls.recall)
+    return "\n".join(["Threshold 0.5, held-out images. Positive = defective.",
+                      "Metrics (%), counts summed over classes per seed, mean / std over seeds:", m.to_string(), "",
+                      "Confusion matrix, all classes, mean over seeds (TP = defect caught, FN = defect missed,"
+                      " FP = good part flagged, TN = good part passed):", cm.to_string(), "",
+                      "Per class (%), counts pooled over seeds:", (100 * per_cls).round(1).to_string()])
 
 
 # ---------------------------------------------------------------- calibrate

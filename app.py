@@ -7,8 +7,8 @@ import streamlit as st
 import pipeline as pl
 from vlm_eval import first_type
 
-st.set_page_config(page_title="ExplainAD", layout="wide")
-st.title("ExplainAD: find the defect, show where, say what it is")
+st.set_page_config(page_title="GeoAD", layout="wide")
+st.title("GeoAD: find the defect, show where, say what it is")
 
 # (images, fitted models, fit/eval script) per dataset; the pipeline reads MV and CACHE at call time (as visa.py does)
 DATASETS = {"MVTec 3D-AD": (pl.ROOT / "data" / "mvtec3d", pl.ROOT / "cache", "pipeline.py"),

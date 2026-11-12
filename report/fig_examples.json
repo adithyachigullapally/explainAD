@@ -1,0 +1,142 @@
+{
+ "examples": [
+  {
+   "cls": "dowel",
+   "kind": "bent",
+   "index": 34,
+   "path": "data\\mvtec3d\\dowel\\test\\bent\\rgb\\000.png",
+   "p_camera": 0.969,
+   "camera_defective": true,
+   "text": "A missing piece on the dowel.",
+   "p_3d": 0.977,
+   "thr_camera": 0.45,
+   "thr_3d": 0.3
+  },
+  {
+   "cls": "cookie",
+   "kind": "crack",
+   "index": 72,
+   "path": "data\\mvtec3d\\cookie\\test\\crack\\rgb\\000.png",
+   "p_camera": 0.952,
+   "camera_defective": true,
+   "text": "A cut on the right side of the cookie, near the edge of the red box.",
+   "p_3d": 0.951,
+   "thr_camera": 0.15,
+   "thr_3d": 0.1
+  },
+  {
+   "cls": "peach",
+   "kind": "contamination",
+   "index": 67,
+   "path": "data\\mvtec3d\\peach\\test\\contamination\\rgb\\000.png",
+   "p_camera": 0.934,
+   "camera_defective": true,
+   "text": "A small, light-colored spot is visible on the surface of the peach within the red box.",
+   "p_3d": 0.773,
+   "thr_camera": 0.15,
+   "thr_3d": 0.1
+  },
+  {
+   "cls": "cable_gland",
+   "kind": "bent",
+   "index": 23,
+   "path": "data\\mvtec3d\\cable_gland\\test\\bent\\rgb\\000.png",
+   "p_camera": 0.089,
+   "camera_defective": false,
+   "text": "",
+   "p_3d": 0.326,
+   "thr_camera": 0.55,
+   "thr_3d": 0.25
+  },
+  {
+   "cls": "carrot",
+   "kind": "cut",
+   "index": 109,
+   "path": "data\\mvtec3d\\carrot\\test\\cut\\rgb\\000.png",
+   "p_camera": 0.191,
+   "camera_defective": false,
+   "text": "",
+   "p_3d": 0.288,
+   "thr_camera": 0.5,
+   "thr_3d": 0.15
+  },
+  {
+   "cls": "potato",
+   "kind": "hole",
+   "index": 124,
+   "path": "data\\mvtec3d\\potato\\test\\hole\\rgb\\000.png",
+   "p_camera": 0.85,
+   "camera_defective": true,
+   "text": "A small, dark brown spot is visible on the surface of the potato within the red box.",
+   "p_3d": 0.936,
+   "thr_camera": 0.1,
+   "thr_3d": 0.3
+  },
+  {
+   "cls": "foam",
+   "kind": "color",
+   "index": 27,
+   "path": "data\\mvtec3d\\foam\\test\\color\\rgb\\000.png",
+   "p_camera": 0.716,
+   "camera_defective": true,
+   "text": "A small, irregularly shaped, dark-colored spot is visible on the foam within the red box.",
+   "p_3d": 0.639,
+   "thr_camera": 0.7,
+   "thr_3d": 0.7
+  },
+  {
+   "cls": "rope",
+   "kind": "open",
+   "index": 118,
+   "path": "data\\mvtec3d\\rope\\test\\open\\rgb\\001.png",
+   "p_camera": 0.32,
+   "camera_defective": true,
+   "text": "The defect in the red box is a missing piece of the rope, specifically a section that is missing from the central part of the rope.",
+   "p_3d": 0.292,
+   "thr_camera": 0.3,
+   "thr_3d": 0.3
+  }
+ ],
+ "phone": [
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0040 (1) (1) (1) (1).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0040 (1) (1) (1).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "good",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\GOOD\\IMG-20250215-WA0040 (1) (1) (2).jpg",
+   "p": 0.969
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0000 (1) (1)-9h02Qh.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0000 (1) (1)-b7kCjM.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "bad",
+   "path": "data\\ext\\carrot_mendeley\\Good and bad classification of Fresh CARROT\\CARROT\\BAD\\IMG-20250215-WA0000 (1) (1)-dm7Wbf.jpg",
+   "p": 0.967
+  },
+  {
+   "label": "mvtec_good",
+   "path": "data\\mvtec3d\\carrot\\test\\good\\rgb\\000.png",
+   "p": 0.059
+  },
+  {
+   "label": "mvtec_crack",
+   "path": "data\\mvtec3d\\carrot\\test\\crack\\rgb\\000.png",
+   "p": 0.13
+  }
+ ]
+}

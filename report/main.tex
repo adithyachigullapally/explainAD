@@ -1,168 +1,302 @@
 \documentclass[conference]{IEEEtran}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{amsmath}
+\usepackage{amsmath,amssymb}
 \usepackage{cite}
 \usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 
 \begin{document}
 
-\title{GeoAD: Geometry-Aware Industrial Anomaly Detection from a Camera, More Accurate with a 3D Scanner}
+\title{GeoAD: Camera-Based Defect Inspection with 3D Depth and Language Explanations}
 
-\author{\IEEEauthorblockN{Adithya Chigullapally, Nikhil Sharma, Indraneel Ghosh}
-\IEEEauthorblockA{Department of Computer Science and Engineering\\
-Shiv Nadar University, India}}
+\author{\IEEEauthorblockN{Adithya Chigullapally (2410110110), Indraneel Ghosh (2410110146), Nikhil Sharma (2410110219)}
+\IEEEauthorblockA{Department of Computer Science and Engineering, Shiv Nadar University, India\\
+CSD361 -- Introduction to Machine Learning}}
 
 \maketitle
 
 \begin{abstract}
-Visual inspection of manufactured parts is increasingly automated with anomaly detectors that learn what a normal part looks like. Methods that use only colour images miss many shape defects, and the strongest results on the MVTec 3D-AD benchmark come from methods that add an industrial 3D sensor. This report surveys four families of industrial anomaly detection: memory-bank methods on colour images, supervised segmentation-aware methods, colour-plus-3D methods, and vision-language foundation-model methods. We compare them on supervision, sensor requirements and reported accuracy, and identify three gaps. From these gaps we propose GeoAD, which combines Segment Anything, the segmentation-aware SegAD detector with PatchCore anomaly maps computed on WideResNet, DINO and CLIP features, and a vision-language model that describes each detected defect, and which adds a detector on measured depth when a 3D scanner is available. Preliminary experiments on MVTec 3D-AD reach 87.5 image-level AUROC from a camera alone (from 78.6 for SegAD on the whole image) and 92.1 when scanner depth is added.
+Automated visual inspection of manufactured parts often fails on shape defects when only a colour camera is used, while the most accurate detectors require an industrial 3D sensor and return only a score. In this work, we present GeoAD (Geometry-Aware Anomaly Detection), an inspection pipeline that combines Segment Anything (SAM) for object/background segmentation, PatchCore anomaly maps computed on three pretrained feature extractors (WideResNet-50, DINO and CLIP), the segmentation-aware SegAD classifier, and a vision-language model (Qwen3-VL) that describes each detected defect in one sentence. The same pipeline runs from a fixed colour camera alone, and adds a fourth anomaly map from measured depth when a 3D scanner is available. The language model is used only to describe a defect that the detector has already found and located. On MVTec 3D-AD (10 classes, 10 seeds), GeoAD reaches 87.5 image-level AUROC from the camera alone, compared with 78.6 for SegAD on the whole image, and 92.1 with scanner depth. Every added component improves AUROC in all 10 seeds, and the same gains hold on the VisA dataset (86.9 to 93.9). At a fixed threshold of 0.5, camera mode reaches 77.9\% accuracy and an F1-score of 84.4\% on MVTec 3D-AD. The detector is fitted per product from good images and about ten defective ones taken at the same station, and does not transfer to other cameras or lighting: on outside phone photos of carrots it scored at chance level (45.2).
 \end{abstract}
 
 \begin{IEEEkeywords}
-industrial anomaly detection, defect inspection, foundation models, segmentation, 3D anomaly detection, explainability
+industrial anomaly detection, defect inspection, segmentation, 3D anomaly detection, gradient boosting, vision-language models
 \end{IEEEkeywords}
 
 \section{Introduction}
-\subsection{Background}
-Industrial image anomaly detection (IAD) decides whether a manufactured part is defective and where the defect is. Defective parts are rare and varied, so most methods are trained on normal images only and flag anything that deviates from them~\cite{survey}. Memory-bank methods such as PatchCore~\cite{patchcore} store features of normal image patches from an ImageNet-pretrained network and score each test patch by its distance to the nearest stored patch; this reaches up to 99.6\% image-level AUROC on the MVTec AD benchmark.
+Visual inspection decides whether a manufactured part is defective and where the defect is. It is still done largely by people, who tire and disagree with each other, so automating it is a long-standing goal in manufacturing~\cite{survey}. Defective parts are rare and varied, so most detectors are trained on normal images and flag anything that deviates from them. Two practical problems remain. First, a colour camera does not show every defect: a dent or a bent part may barely change the colour image, and the most accurate detectors on such defects need an industrial 3D sensor, which adds cost, calibration and a second data pipeline. Second, a detector returns a score and a heatmap, which do not tell an operator what is wrong with the part.
 
-\subsection{Motivation}
-Colour images do not show every defect. The MVTec 3D-AD dataset~\cite{mvtec3d} pairs each colour image with a scan from a high-resolution industrial 3D sensor, and on it colour-only PatchCore reaches 78.5 image-level AUROC, while adding 3D point-cloud features raises this to 86.5 (BTF~\cite{btf}) and 94.5 (M3DM~\cite{m3dm}). A 3D sensor, however, adds cost, calibration and a second data pipeline, so many inspection stations have only a camera while others also have a scanner. Existing methods are built for one fixed setup: colour-only methods cannot use a scanner when it exists, and colour-plus-3D methods cannot run without one. A single detector that works from a camera alone, becomes more accurate when 3D data is available, and tells an operator \emph{what} is wrong rather than only returning a score, would fit both kinds of station.
+\emph{Problem statement.} Given defect-free images and a handful of labelled defective images of one product at a fixed inspection station, decide for each new image whether the part is defective (binary classification), locate the defect, and describe it in words, from a colour camera alone and, where available, with a 3D scanner.
 
-\section{Research Problem}
-Can one anomaly-detection pipeline detect and localise defects on manufactured parts from a fixed colour camera alone, become more accurate when an industrial 3D scanner is also available, and explain each detected defect in plain language?
-
-\section{Objectives of the Literature Survey}
-\begin{enumerate}
-\item Categorise current IAD approaches by supervision and sensing modality.
-\item Compare their accuracy on a common benchmark (MVTec 3D-AD) where results exist, and their data and hardware requirements.
-\item Analyse critically why colour-only methods fall behind 3D methods, which recent foundation models could narrow that gap, and whether methods can use 3D data when present without depending on it.
-\item Identify research gaps and define a research direction and research questions.
-\end{enumerate}
-
-\section{Literature Search Methodology}
-We searched CVF Open Access (CVPR, ICCV), PMLR (ICML), OpenReview (ICLR), the AAAI proceedings and arXiv for work from 2021 to 2025, and verified every arXiv identifier against the arXiv API. Keywords were \emph{industrial anomaly detection}, \emph{MVTec 3D-AD}, \emph{supervised anomaly detection segmentation}, \emph{memory bank PatchCore}, \emph{multimodal RGB point cloud anomaly detection}, \emph{zero-shot anomaly detection CLIP}, \emph{multimodal large language model anomaly detection} and \emph{monocular depth estimation}. We included a paper if it reports results on an industrial benchmark (MVTec AD, MVTec 3D-AD, VisA) or provides a component used in our pipeline. We prioritised top-tier venues (CVPR, ICCV, ICML, ICLR, NeurIPS, AAAI), a peer-reviewed survey~\cite{survey}, and highly cited foundational papers, and kept 17 papers.
-
-\section{Review of Existing Literature}
-Following the taxonomy of Liu et al.~\cite{survey}, we group the literature into four approaches.
-
-\subsection{Approach 1: Memory-bank detection on colour images}
-PatchCore~\cite{patchcore} (CVPR 2022) extracts mid-level features of a WideResNet-50 pretrained on ImageNet, keeps a coreset-subsampled memory bank of normal patches, and uses nearest-neighbour distance as the anomaly score. It needs only normal images and localises defects through its patch-wise anomaly map. It is the colour baseline in most 3D work~\cite{btf,m3dm}.
-
-\subsection{Approach 2: Supervised, segmentation-aware detection}
-SegAD~\cite{segad} (CVPR 2024) targets complex parts made of several components. It splits the anomaly maps of one or more detectors into segments of the part, computes statistics per segment (99.5th percentile, skewness, kurtosis, mean), and feeds them to a boosted random forest (XGBoost) trained on normal images and a small number of defective images (10 in its VisA benchmark). It improves the state of the art on the Valeo Anomaly Dataset by 2.1 AUROC and on VisA by 0.4 (98.4). Its segment maps are static for aligned parts; for VisA they are object/background masks produced by Segment Anything (SAM)~\cite{sam}.
-
-\subsection{Approach 3: Colour plus 3D sensing}
-BTF~\cite{btf} shows that hand-crafted rotation-invariant point-cloud features (FPFH) outperform learned 3D features, and concatenating them with PatchCore colour features gives 86.5 image-level AUROC on MVTec 3D-AD. M3DM~\cite{m3dm} (CVPR 2023) uses DINO~\cite{dino} features for colour and Point-MAE features for point clouds, fuses them with a learned contrastive module and reaches 94.5; its colour-only branch alone reaches 85.0. Shape-Guided~\cite{shapeguided} (ICML 2023) keeps two memory banks, of local 3D shape and of colour features, and lets shape guide the anomaly scoring. Eyecandies~\cite{eyecandies} (ACCV 2022) is a second benchmark with colour, depth and normal maps.
-
-\subsection{Approach 4: Vision-language foundation models}
-CLIP~\cite{clip} learns aligned image and text features from 400 million image-text pairs. WinCLIP~\cite{winclip} (CVPR 2023) compares multi-scale image windows with an ensemble of text prompts describing normal and anomalous states, and reaches 91.8 image-level AUROC on MVTec AD with no training images, and 93.1 with one normal image. AnomalyCLIP~\cite{anomalyclip} (ICLR 2024) learns object-agnostic prompts and generalises across 17 industrial and medical datasets (91.5 zero-shot on MVTec AD). AnomalyGPT~\cite{anomalygpt} (AAAI 2024) feeds an image encoder and a localisation decoder into a large language model, which states in text whether an image is anomalous and where. MMAD~\cite{mmad} (ICLR 2025) benchmarks such multimodal models on 8,366 industrial images; the best (GPT-4o) reaches 74.9\% accuracy, far short of industrial requirements. General models such as Qwen3-VL~\cite{qwen3vl} describe images in free text but are not trained for defect detection.
-
-\section{Comparative Analysis}
-Table~\ref{tab:compare} summarises the approaches. Numbers come from the cited papers and follow their own protocols.
-
-\begin{table*}[t]
-\centering
-\caption{Comparison of the reviewed approaches. I-AUROC: image-level AUROC on MVTec 3D-AD as reported in the cited paper (n/r: not reported; Approach 4 papers report MVTec AD only).}
-\label{tab:compare}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}p{2.2cm}p{2.6cm}p{2.4cm}p{2.4cm}p{1.3cm}X@{}}
-\toprule
-Approach & Representative & Training data & Input at test time & I-AUROC & Main limitation \\
-\midrule
-1 Memory bank & PatchCore~\cite{patchcore} & normal images & colour image & 78.5~\cite{btf} & ImageNet features, no shape information \\
-2 Segmentation-aware & SegAD~\cite{segad} & normal + $\sim$10 defective & colour + segment map & n/r & needs segment maps; supervised \\
-3 Colour + 3D & BTF~\cite{btf}, M3DM~\cite{m3dm} & normal images + scans & colour + point cloud & 86.5, 94.5 & industrial 3D sensor required \\
-4 Vision-language & WinCLIP~\cite{winclip}, AnomalyCLIP~\cite{anomalyclip}, AnomalyGPT~\cite{anomalygpt} & none or few from the target product & colour + text & n/r & below trained methods; no 3D results \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-\section{Critical Analysis}
-\emph{Approach 1} is simple and needs no defective images, but ImageNet features suffer from ``feature drift'' on industrial images~\cite{survey}, and colour alone cannot reveal many geometric defects: depth-only PatchCore reaches only 63.7 and colour-only 78.5 on MVTec 3D-AD~\cite{btf}. \emph{Approach 2} exploits a few defective images and part structure, but its authors note that it requires segment maps, that static maps only suit aligned parts, and that its gain depends on object complexity~\cite{segad}; it has not been evaluated on a 3D benchmark. \emph{Approach 3} is the most accurate, but every result assumes an industrial 3D sensor and point-cloud processing, and the survey notes that current 3D methods cannot yet be deployed directly on real production data~\cite{survey}. Interestingly, M3DM's gain comes partly from better colour features: its DINO colour branch alone (85.0) already beats colour PatchCore (77.0 in its table). \emph{Approach 4} needs no training data, but zero-shot accuracy remains below trained detectors, and AnomalyCLIP observes that CLIP focuses on object class rather than abnormality~\cite{anomalyclip}. Approaches 1--3 return only scores and heatmaps. AnomalyGPT does explain defects in words, but there the language model also makes the decision, and MMAD shows that such models are not yet reliable inspectors~\cite{mmad}. Finally, reported numbers use different protocols (unsupervised, few-shot, supervised), so they are not directly comparable.
-
-\section{Research Gaps}
-\begin{enumerate}
-\item[G1] Methods are designed for one fixed sensor setup, and no study measures, under the same pipeline and protocol, how much a camera-only detector loses against the same detector given a 3D sensor.
-\item[G2] Segmentation-aware supervised detection (SegAD) uses ImageNet CNN detectors; self-supervised (DINO) and language-supervised (CLIP) features, strong in Approaches 3 and 4, have not been combined inside it, and SegAD has not been tested on MVTec 3D-AD.
-\item[G3] Methods that explain defects in words let a language model decide~\cite{anomalygpt}, although such models are not reliable detectors~\cite{mmad}. We found no pipeline in which a trained detector decides and localises and a language model only describes the region it found.
-\end{enumerate}
-
-\section{Proposed Research Direction}
-We propose GeoAD (Fig.~\ref{fig:pipeline}), a pipeline built from published components that runs in two modes. SAM~\cite{sam} separates object from background, as SegAD did for VisA~\cite{segad}. In \emph{camera mode}, PatchCore anomaly maps are computed on three feature extractors: WideResNet-50 (as in PatchCore), DINO ViT-B/8~\cite{dino} and CLIP ViT-B/16~\cite{clip} (layers 6 and 9). In \emph{3D mode}, when a scanner is available, a fourth PatchCore map is computed on the measured depth image. SegAD's per-segment statistics and boosted random forest combine whichever maps are available into a defect probability; each mode has its own head. When a part is flagged, the anomaly peak is boxed on the image and Qwen3-VL~\cite{qwen3vl} writes a one-sentence description of the boxed defect. The detector decides; the language model only describes.
+\emph{Objectives.} (i) Raise the image-level detection accuracy of the base paper, SegAD~\cite{segad}, on a colour-and-depth dataset without requiring a 3D sensor; (ii) measure how much a 3D sensor still adds; (iii) check that the gains hold on a second dataset; and (iv) attach a one-sentence description to each detected defect and measure its quality.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_pipeline.png}
-\caption{GeoAD in camera mode: SAM~\cite{sam} segments, PatchCore~\cite{patchcore} maps on WRN-50, DINO~\cite{dino} and CLIP~\cite{clip} features, the SegAD head~\cite{segad}, and Qwen3-VL~\cite{qwen3vl} for the description. 3D mode adds a PatchCore map on the scanner's depth image.}
-\label{fig:pipeline}
+\includegraphics[width=\columnwidth]{fig_overview.pdf}
+\caption{GeoAD overview. (A) Good and defective parts from the same inspection station (ground truth in red). (B) Methodology: SAM segments the object, PatchCore computes anomaly maps on three feature extractors (and on depth when a scanner is present), the SegAD head decides, and Qwen3-VL describes the boxed region. (C) Output on an unseen bent dowel: anomaly map, box and generated description.}
+\label{fig:overview}
 \end{figure}
 
-\subsection{Preliminary results}
-We use the RGB images of MVTec 3D-AD~\cite{mvtec3d} (10 classes; 2656 training, 294 validation and 1197 test images) at 256$\times$256 pixels and SegAD's supervised protocol: for each of its 10 official seeds, the head is trained on validation images plus 10 randomly chosen defective test images and evaluated on the remaining test images. Table~\ref{tab:results} reports image-level AUROC (mean $\pm$ standard deviation over seeds). Because this protocol uses 10 defective images, the numbers are not comparable to the unsupervised results in Table~\ref{tab:compare}; the reference is our own run with real sensor depth under the same protocol. The seeds share the same test images, so we also compare adjacent rows seed by seed: every added component improves AUROC in all 10 seeds (SAM $+$3.8, DINO $+$2.8, CLIP $+$2.3, depth $+$4.6; paired standard deviation 0.8--1.2).
+We present GeoAD, an inspection pipeline that runs from a fixed colour camera alone (camera mode), becomes more accurate when a 3D scanner is also present (3D mode), and describes each detected defect in a sentence (Fig.~\ref{fig:overview}). It is built only from published, pretrained models. We hypothesise that object/background segments and complementary self-supervised (DINO) and language-supervised (CLIP) features close much of the gap between a camera and a 3D sensor inside SegAD. Our contributions are:
+\begin{itemize}
+\item a segmentation-aware pipeline that raises SegAD on MVTec 3D-AD from 78.6 to 87.5 AUROC with the camera alone and to 92.1 with scanner depth, with every component helping in all 10 seeds;
+\item a replication of the same gains on VisA (86.9 to 93.9) with settings left unchanged;
+\item an evaluation of language descriptions of detected defects, and of the detector on photos from another camera, which shows that it must be refitted per station.
+\end{itemize}
+Section~II reviews related work and the base paper, Section~III describes the method, Section~IV the experimental setup, Section~V the results, Section~VI the ablations, and Section~VII concludes.
 
-We first tried to replace the scanner with monocular depth from Depth Anything V2~\cite{dav2}, under the same protocol with the whole image as one segment. On geometric defects it moved AUROC only from 78.1 to 78.2, while real sensor depth reached 90.0, so estimated depth recovered about 1\% of the sensor's gain. This is why GeoAD uses stronger colour features instead of estimated depth.
+\section{Related Work}
+\emph{Unsupervised anomaly detection.} Memory-bank methods such as PatchCore~\cite{patchcore} store features of normal image patches from an ImageNet-pretrained WideResNet-50~\cite{wrn} and score each test patch by its distance to the nearest stored patch; they need no defective images, but give only a score and a heatmap~\cite{survey}.
+
+\emph{Base paper: SegAD.} SegAD~\cite{segad} (Baitieva \emph{et al.}, CVPR 2024) showed that a few labelled defective images help when the anomaly maps of existing detectors are summarised per segment of the part and the summaries are classified with a boosted random forest (XGBoost~\cite{xgboost}). It uses Segment Anything (SAM)~\cite{sam} to obtain segments on the VisA dataset~\cite{visa}, and reports its main results on VisA and on its own dataset of complex industrial images. SegAD is our base paper: GeoAD keeps its segment statistics, its classifier and its supervised protocol, and changes what goes into the classifier.
+
+\emph{3D anomaly detection.} The MVTec 3D-AD dataset~\cite{mvtec3d} pairs each colour image with a scan from an industrial 3D sensor. Colour-only PatchCore reaches 78.5 image-level AUROC on it, and adding point-cloud features raises this to 86.5 (BTF~\cite{btf}) and 94.5 (M3DM~\cite{m3dm}). Shape-Guided~\cite{shapeguided} keeps separate memory banks for local shape and colour. Part of M3DM's gain comes from better colour features: its colour branch on self-supervised DINO~\cite{dino} features alone reaches 85.0.
+
+\emph{Vision-language models.} CLIP~\cite{clip} aligns image and text features and is used for zero-shot detection by WinCLIP~\cite{winclip} and AnomalyCLIP~\cite{anomalyclip}, and AnomalyGPT~\cite{anomalygpt} lets a large language model state whether and where an image is anomalous.
+
+\emph{Research gap.} Most of these methods are built for one sensor setup: colour-only detectors cannot use a scanner when the station has one, and colour-plus-3D detectors cannot run without it. Methods that explain defects in words let the language model make the decision~\cite{anomalygpt}, yet the MMAD benchmark~\cite{mmad} shows that even the best multimodal model reaches only 74.9\% accuracy on industrial images, far short of inspection requirements. Finally, SegAD has been tested with ImageNet CNN detectors only, and not on MVTec 3D-AD. GeoAD addresses these gaps by feeding SegAD with object/background segments and three complementary feature extractors, adding depth as an optional fourth input, and using the language model only to describe defects the detector has found.
+
+\section{Proposed Methodology}
+\subsection{Inspection at a Fixed Station}
+We target an inspection station where one product type passes under a fixed colour camera, under fixed lighting and at a fixed distance, optionally with a 3D scanner that measures depth for the same view. For each product, GeoAD is fitted from defect-free images taken at that station and a small number of labelled defective images (ten in our main protocol). For each new part it returns a defect probability, the location of the defect and a one-sentence description. Because every component learns what a \emph{normal} part looks like at that station, a change of camera, lighting, background or product variety is itself an anomaly; the pipeline must then be refitted from new images of the same station. We measure this limit directly in Section~V-G. Algorithm~\ref{alg:geoad} summarises the workflow.
+
+\begin{algorithm}[t]
+\caption{GeoAD: fitting and prediction for one product}
+\label{alg:geoad}
+\small
+\begin{algorithmic}[1]
+\Require good images $\mathcal{G}$, labelled set $\mathcal{T}$ (good + 10 defective), depth if available
+\State Cluster SAM masks of 40 images in $\mathcal{G}$ by colour; background = border cluster
+\For{each extractor $\phi \in$ \{WRN-50, DINO, CLIP, (depth)\}}
+  \State Memory bank $\mathcal{M}_\phi \gets$ 40{,}000 random patch features of $\mathcal{G}$
+\EndFor
+\For{each image in $\mathcal{T}$}
+  \State Anomaly maps $A_k$ (Eq.~1); object/background segments
+  \State Feature vector $\mathbf{x}$ of segment statistics (Eqs.~3--4)
+\EndFor
+\State Train XGBoost head on $\{(\mathbf{x}, y)\}$
+\Statex \textbf{Predict} new image: $p \gets$ head$(\mathbf{x})$
+\If{$p \geq$ threshold}
+  \State Box the peak region of the DINO (or depth) map
+  \State Ask Qwen3-VL to describe the boxed defect
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Object/Background Segmentation}
+SegAD summarises anomaly maps per segment, so segment $l$ must mean the same region in every image. SAM's automatic masks are unordered, so we assign them fixed labels. SAM (ViT-B) is run on a $16\times16$ grid of point prompts at 512~px, and each mask is described by its mean CIELAB colour. Per class, $k$-means with $K=4$ is fitted on the masks of 40 good training images, and every mask of a new image is assigned its nearest cluster (smaller masks overwrite larger ones; uncovered pixels get label $K$). The background is the cluster that most often covers the image border across the class, and every other pixel is \emph{object}. This gives $L=2$ segments, object and background (Fig.~\ref{fig:method}A). We first used the four colour clusters as separate parts, but a defect that changes the colour of a region also changes its cluster, so parts flipped between images; object/background is stable under this.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_method.pdf}
+\caption{Segmentation and anomaly maps on unseen defective images (ground truth in cyan). (A) SAM masks grouped into colour clusters, and the resulting object/background segments. (B) PatchCore anomaly maps of the three colour feature extractors and, in 3D mode, of the scanner depth; the maps respond to different regions, and the SegAD head combines them.}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Anomaly Maps from Three Feature Extractors}
+Each anomaly map is produced by PatchCore~\cite{patchcore} on a different pretrained network $\phi$. PatchCore was chosen because it needs only good images and no training, so a new product can be added in minutes. Images are resized to $256\times256$ and normalised with the mean and standard deviation each network was trained with. For WideResNet-50 we concatenate the outputs of layers 2 and 3, each averaged over a $3\times3$ neighbourhood and resized to the $32\times32$ grid of layer 2; for DINO ViT-B/8~\cite{dino} we take the last-layer patch tokens ($32\times32$); for CLIP ViT-B/16~\cite{clip} we concatenate the patch tokens of layers 6 and 9 ($16\times16$), since CLIP's last-layer patch tokens localise poorly~\cite{anomalyclip}. The memory bank $\mathcal{M}$ holds $40{,}000$ patch features sampled at random from the good training images of the class. The score of patch $(i,j)$ of a test image and the pixel anomaly map are
+\begin{equation}
+s_{ij} = \min_{m \in \mathcal{M}} \lVert \phi_{ij} - m \rVert_2, \qquad A = G_{\sigma} * \mathrm{U}(s),
+\end{equation}
+where $\mathrm{U}$ is bilinear upsampling to $256\times256$ and $G_\sigma$ a Gaussian blur with $\sigma=4$~px. The three networks were trained on different objectives (ImageNet classification, self-distillation and image-text matching), so their maps respond to different defects (Fig.~\ref{fig:method}B).
+
+\subsection{3D Mode}
+When a scanner is present, a fourth PatchCore map (WideResNet-50) is computed on the depth image. The $z$ channel of the scanner's point map is read, sensor holes (missing values) are filled with the nearest valid reading, and the values are negated so that near is high and normalised per image,
+\begin{equation}
+d = \frac{-z - \min(-z)}{\max(-z) - \min(-z)},
+\end{equation}
+then replicated to three channels for the ImageNet network. Camera and 3D mode share every other step and differ only in the number of maps $K$ ($3$ or $4$).
+
+\subsection{Segment-Aware Classification}
+Following SegAD~\cite{segad}, each map $A_k$ is summarised on each segment $S_l$ by four statistics of its pixel values, and the vector of all of them is classified:
+\begin{align}
+\mathbf{v}_{kl} &= \big[q_{0.995},\ \mathrm{skew},\ \mathrm{kurt},\ \mathrm{mean}\big]\big(A_k|_{S_l}\big),\\
+\mathbf{x} &= \big[\mathbf{v}_{kl}\big]_{k=1..K,\ l=1..L} \in \mathbb{R}^{4KL},\\
+p(\text{defect}\mid\mathbf{x}) &= \sigma\Big(\textstyle\sum_{t=1}^{T} f_t(\mathbf{x})\Big),
+\end{align}
+where $q_{0.995}$ is the 99.5th percentile, $f_t$ are $T=300$ gradient-boosted trees (XGBoost~\cite{xgboost}, depth 4, learning rate 0.05, row and column subsampling 0.8) and $\sigma$ the logistic function. Boosted trees suit this input: 24 to 32 tabular features of different scales, and only about 30 to 100 training images per class. Defective images are up-weighted by the ratio of good to defective training images. Camera mode has 24 features and 3D mode 32. The hyper-parameters were fixed once and are the same for every class, seed and experiment, so that only the input features differ between compared setups.
+
+\subsection{Defect Localisation and Description}
+If $p$ exceeds the class threshold, the defect is boxed on the DINO anomaly map $A$ (the depth map in 3D mode). Let $R$ be the connected region of $\{A > \min A + 0.8(\max A - \min A)\}$ that contains the map's maximum; the box is the square centred on $R$ with half-side $0.85\cdot\max(h_R, w_R, 32)$~px, where $h_R, w_R$ are the height and width of $R$. The whole image, with the box drawn in red, is given to Qwen3-VL-2B-Instruct~\cite{qwen3vl} with the prompt \emph{``An inspection system found a defect on this \{class\} inside the red box. In one sentence, describe the defect in the red box (e.g. crack, hole, cut, bent, missing piece, contamination, colour spot).''} We pass the whole image rather than a crop, because a missing piece only looks wrong next to the intact shape: on a crop of a cracked cookie the model answered that the cookie was intact. The language model never decides whether a part is defective. The pipeline is also packaged as an interactive web demo in which an operator picks a class and an unseen image, or uploads one, and sees the verdict, the box and the description.
+
+\section{Experimental Setup}
+\subsection{Datasets and Preprocessing}
+MVTec 3D-AD~\cite{mvtec3d} contains 10 product classes (bagel, cable gland, carrot, cookie, dowel, foam, peach, potato, rope, tire) captured at one station with a high-resolution industrial 3D sensor that delivers a colour image and an aligned point map. VisA~\cite{visa} contains 12 classes of printed circuit boards, capsules, candles, macaroni and snacks in colour only, so only camera mode is evaluated on it (Fig.~\ref{fig:datasets}). Both are public; download links are given in the references. Each sample is an image (and, for MVTec 3D-AD, a point map); the target variable is binary, good (0) or defective (1). The attributes the classifier sees are not raw pixels but the 24 (camera) or 32 (3D) segment statistics of Section~III-E, all continuous, so no categorical encoding is needed, and tree models need no feature scaling. The only missing values are sensor holes in the depth maps, filled as in Section~III-D. Images are resized to $256\times256$ and normalised per network, and depth is normalised per image (Eq.~2).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_datasets.png}
+\caption{Datasets, one good test image per class. (A) MVTec 3D-AD: colour image (top) and normalised scanner depth (bottom). (B) VisA: colour only. Each class is captured by one fixed setup, and GeoAD is fitted per class.}
+\label{fig:datasets}
+\end{figure*}
+
+\subsection{Exploratory Data Analysis}
+Table~\ref{tab:data} lists the image counts. Training sets contain good images only, so defects can be learnt only from the test split. The MVTec 3D-AD test set is dominated by defects (79\%, 948 of 1,197 images, in nine types: bent, cut, hole, crack, open, thread, colour, contamination and combined), whereas VisA's test set is closer to balanced (56\% defective, 100 per class). We group the MVTec 3D-AD types as geometric (bent, cut, hole, crack, open, thread), surface (colour, contamination) and mixed (combined) to see which kind each component helps. Looking at the images (Fig.~\ref{fig:datasets}) showed two things that shaped the method: most objects sit in the middle of a plain background, which motivated the object/background split, and several geometric defects (bent dowel, cut potato) barely change the colour image while they are clear in the depth map, which motivated 3D mode. Tire, a black object on a black background, is the hardest to segment.
 
 \begin{table}[t]
 \centering
-\caption{Preliminary results on MVTec 3D-AD (image-level AUROC, 10 classes $\times$ 10 seeds, SegAD protocol).}
-\label{tab:results}
-\small
-\begin{tabular}{lcc}
+\caption{Image counts. Train and validation contain good images only.}
+\label{tab:data}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Setup & 3D sensor & I-AUROC \\
+Dataset & Classes & Train & Val. & Test good & Test defective \\
 \midrule
-SegAD, whole image as one segment & no & 78.6 $\pm$ 1.2 \\
-\quad + SAM object/background & no & 82.4 $\pm$ 0.9 \\
-\quad + DINO detector & no & 85.2 $\pm$ 1.1 \\
-\quad + CLIP detector (GeoAD, camera) & no & \textbf{87.5 $\pm$ 0.9} \\
-\quad + real depth detector (GeoAD, 3D) & yes & \textbf{92.1 $\pm$ 1.3} \\
-\midrule
-SegAD (one segment) + real depth & yes & 90.3 $\pm$ 0.9 \\
+MVTec 3D-AD & 10 & 2,656 & 294 & 249 & 948 \\
+VisA (\texttt{1cls}) & 12 & 7,795 & 864 & 962 & 1,200 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In camera mode GeoAD reaches 87.5 and improves geometric, surface and mixed defect groups alike (86.8, 87.5 and 87.2). Adding the scanner's depth raises it to 92.1. This is only 1.8 above SegAD with depth and one segment (90.3; higher in 9 of 10 seeds, paired standard deviation 1.2), so with a scanner most of the accuracy comes from the depth itself. Our 3D mode is also not state of the art: M3DM reaches 94.5 without any defective images~\cite{m3dm}. Depth helps most on objects with shape defects, such as potato (67.8 to 86.6), cookie (79.8 to 92.8) and cable gland (87.2 to 94.8). Camera mode recovers about two thirds of the gain of 3D mode over the one-segment baseline ((87.5$-$78.6)/(92.1$-$78.6)). Grouping SAM masks into colour-based part types did not help (78.7), cropping each image to the SAM object reduced AUROC (79.4 with WRN-50), and 384-pixel input reduced it as well (83.9 with WRN-50 and DINO). Fig.~\ref{fig:demo} shows a detected defect. The description here is correct in location but names the wrong type (``missing piece'' for a bent dowel). Measured on 316 held-out defective images, the box centre falls on the defect in only 37.7\% of cases and a keyword match finds the right type in 41.5\% (a lenient test), so the explanations are unreliable, and at threshold 0.5 some classes give many false alarms (tire 66\%, cookie 48\%). Each detector is also tied to its capture setup: camera mode was evaluated only on the scanner's own colour images, and on 74 phone photos of carrots from another source (different camera, lighting and variety) the carrot detector scored 45.2, chance level. GeoAD therefore suits a fixed inspection station and must be refitted for a new setup from its good images and about ten defective ones.
+\subsection{Data Split and Protocol}
+We follow SegAD's supervised protocol~\cite{segad}. The PatchCore memory banks and the colour clusters use good training images only. For each of SegAD's 10 official seeds, the head is trained on the good validation images plus 10 defective test images chosen at random, and is evaluated on all remaining test images, so no image is used both to train and to test. On VisA we use its \texttt{1cls} split, hold out 10\% of the good training images (from the memory banks) for the head, and move 10 defective test images to the head per seed, as in the SegAD paper. All seeds share the same test images, so we also compare setups seed by seed (paired gain). For each experiment the compared setups were fixed before it was run, each was run once, and all are reported.
+
+\subsection{Implementation and Environment}
+GeoAD is written in Python 3.12 with PyTorch 2.14~\cite{pytorch} for the feature extractors, Hugging Face Transformers~\cite{transformers} for SAM, DINO, CLIP and Qwen3-VL, XGBoost 3.4 for the head, and scikit-learn~\cite{sklearn} for $k$-means and the metrics. All experiments ran on a laptop with a single 8~GB NVIDIA RTX 4060 GPU; computing the anomaly maps takes about 5 minutes per MVTec 3D-AD class, and training and evaluating all heads runs on the CPU. The code, a README with the exact commands and package versions, and all result logs are submitted with this report.
+
+\subsection{Evaluation Metrics}
+Detection is measured by image-level AUROC, the area under the curve of true-positive rate against false-positive rate over all thresholds, averaged over classes, with the mean and standard deviation over the 10 seeds. It is the standard metric in anomaly detection because it does not depend on a threshold. At a fixed threshold of 0.5 we also count true positives (defects caught), false negatives (defects missed), false positives (good parts flagged) and true negatives, and report
+\begin{equation}
+\mathrm{Acc} = \tfrac{TP+TN}{TP+TN+FP+FN},\ \ \mathrm{P} = \tfrac{TP}{TP+FP},\ \ \mathrm{R} = \tfrac{TP}{TP+FN},\ \ F_1 = \tfrac{2\,\mathrm{P}\,\mathrm{R}}{\mathrm{P}+\mathrm{R}},
+\end{equation}
+together with the false-alarm rate $FP/(FP+TN)$ and the confusion matrix. For the descriptions we sample 8 defective test images per class and defect type (316 images, none used to train the head) and measure (i) \emph{localisation}, whether the box centre lies inside the ground-truth defect mask, and (ii) \emph{type match}, whether the sentence contains a keyword of the true defect type (e.g. \emph{crack, fracture, split, broken} for crack). The keyword test is lenient: it counts any matching word.
+
+We ran four further experiments. (i) To measure the value of more labelled defects, 30\% of each class's defective images are held out, and the head is trained on 10 images, 60\% or 70\% of the defective images, always tested on the same held-out images. (ii) A per-class threshold is chosen by leave-one-out on the head's own training images (best balanced accuracy on a 0.05 grid, ties nearest 0.5); test images are never used. (iii) Qwen3-VL alone is tested as a zero-shot detector on all 1,197 test images, scoring each image by the logit of ``Yes'' minus ``No'' to the question whether the part has a defect. (iv) The fitted carrot detector is applied to 74 unique phone photos of good and bad carrots from a public dataset~\cite{carrot}, taken with a different camera, lighting and carrot variety.
+
+\section{Experimental Results and Discussion}
+\subsection{Detection Accuracy}
+Table~\ref{tab:results} and Fig.~\ref{fig:results}A compare the setups. On MVTec 3D-AD, GeoAD in camera mode reaches 87.5 AUROC against 78.6 for SegAD on the whole image, and improves geometric, surface and mixed defects alike (86.8, 87.5 and 87.2). The largest per-class gains are on peach (55.6 to 91.6), cable gland (70.5 to 87.2) and potato (51.7 to 67.8). The extra feature extractors help because they see different things: DINO's self-supervised features capture fine local structure, and CLIP's mid-layer features respond to colour and texture changes that ImageNet features smooth over (Fig.~\ref{fig:method}B).
+
+\begin{table}[t]
+\centering
+\caption{Image-level AUROC (\%, mean $\pm$ SD over 10 seeds, SegAD protocol). Geom./Surf./Mixed: MVTec 3D-AD defect groups.}
+\label{tab:results}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& & \multicolumn{4}{c}{MVTec 3D-AD} & VisA \\
+\cmidrule(lr){3-6}\cmidrule(l){7-7}
+Setup & 3D & All & Geom. & Surf. & Mixed & All \\
+\midrule
+SegAD, whole image & no & 78.6$\pm$1.2 & 78.2 & 77.1 & 81.0 & 86.9$\pm$0.9 \\
++ SAM object/bg & no & 82.4$\pm$0.9 & 82.0 & 81.9 & 83.6 & 88.4$\pm$0.7 \\
++ DINO & no & 85.2$\pm$1.1 & 85.0 & 84.9 & 85.0 & 91.5$\pm$0.8 \\
++ CLIP (camera mode) & no & \textbf{87.5$\pm$0.9} & 86.8 & 87.5 & 87.2 & \textbf{93.9$\pm$0.4} \\
++ depth (3D mode) & yes & \textbf{92.1$\pm$1.3} & 91.7 & 90.9 & 92.1 & -- \\
+\midrule
+SegAD, whole image + depth & yes & 90.3$\pm$0.9 & 90.0 & 85.9 & 94.9 & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_results.pdf}
+\caption{Detection results (image AUROC, 10 seeds). (A) Effect of each component on MVTec 3D-AD and VisA (mean $\pm$ SD). (B) Per-class AUROC on MVTec 3D-AD for SegAD on the whole image, camera mode and 3D mode. (C) Gain of each added component per seed (dots) and its mean (bar); every gain is positive in every seed.}
+\label{fig:results}
+\end{figure*}
+
+\subsection{Camera Mode versus 3D Mode}
+Adding the scanner's depth raises AUROC from 87.5 to 92.1 ($+4.6\pm0.9$, all 10 seeds). As Fig.~\ref{fig:results}B details, depth helps most on objects whose defects change shape more than colour: potato (67.8 to 86.6), cookie (79.8 to 92.8) and cable gland (87.2 to 94.8), while bagel, foam, rope and tire stay level. Camera mode therefore recovers about two thirds of the gain of 3D mode over the whole-image baseline ((87.5$-$78.6)/(92.1$-$78.6)). With a scanner, most of the accuracy comes from the depth itself: 3D mode is only 1.8 points above SegAD on the whole image with depth (90.3; higher in 9 of 10 seeds). Our 3D mode is also not state of the art: M3DM reaches 94.5 without any defective images~\cite{m3dm}. Depth estimated from the colour image by Depth Anything V2~\cite{dav2} did not replace the scanner: on geometric defects it moved AUROC from 78.1 to 78.2, while measured depth reached 90.0. Tire is the hardest class in both modes ($\approx$70): a black tyre on a black background, with SAM's object covering only 2\% of the image.
+
+\subsection{Second Dataset}
+On VisA the same components give the same ordering (Table~\ref{tab:results}), from 86.9 to 93.9 with a smaller spread over seeds ($\pm$0.4). The settings were taken unchanged from MVTec 3D-AD. The object mask was wrong on candle and capsules, where the border rule picked the object's cluster as background (``object'' covered 93\% and 87\% of the image); we did not correct it, since the protocol was fixed beforehand. The weakest classes are capsules (78.5) and macaroni2 (86.4). Our numbers are not comparable row by row with the SegAD paper's VisA results (96.1--98.4), which use other base detectors.
+
+\subsection{Classification Metrics at a Fixed Threshold}
+Table~\ref{tab:cls} gives the classification metrics and confusion matrices at a threshold of 0.5. In camera mode on MVTec 3D-AD, 77.9\% of held-out images are classified correctly and the F1-score is 84.4\%. Precision is high (92.7\%): a flagged part is almost always defective. The errors are mainly missed defects (191 of 848 per seed, recall 77.5\%) and, because the good parts are few, a false-alarm rate of 21\%. Accuracy is lower than F1 because 79\% of the test images are defective, so F1 and AUROC are the fairer summaries here. 3D mode improves every metric (accuracy 82.7\%, F1 88.1\%), mostly by catching 44 more defects per seed. On VisA the same threshold is conservative: only 2.6\% of good parts are flagged, but 30\% of defects are missed (recall 69.8\%). Since the ranking is good there (AUROC 93.9), the fixed threshold, not the classifier, limits recall; it is lowest on capsules (F1 54.1\%) and pcb3 (64.9\%), and on MVTec 3D-AD on potato (68.4\%) and peach (74.2\%). Accuracy at 0.5 is below AUROC on both datasets because the threshold is not tuned per class (Section~V-E).
+
+\begin{table}[t]
+\centering
+\caption{Classification at threshold 0.5 on held-out test images (\%, mean $\pm$ SD over 10 seeds; counts summed over classes, mean over seeds).}
+\label{tab:cls}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& \multicolumn{2}{c}{MVTec 3D-AD} & VisA \\
+\cmidrule(lr){2-3}\cmidrule(l){4-4}
+Metric & Camera & 3D & Camera \\
+\midrule
+Accuracy & 77.9$\pm$2.7 & 82.7$\pm$2.7 & 82.8$\pm$1.0 \\
+Precision & 92.7$\pm$0.5 & 94.3$\pm$0.7 & 96.8$\pm$0.4 \\
+Recall & 77.5$\pm$3.9 & 82.6$\pm$3.4 & 69.8$\pm$2.1 \\
+Specificity & 79.3$\pm$2.1 & 83.1$\pm$1.9 & 97.4$\pm$0.4 \\
+F1-score & \textbf{84.4$\pm$2.3} & \textbf{88.1$\pm$2.1} & \textbf{81.1$\pm$1.3} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Confusion matrix (images per seed)}} \\
+Defective: TP / FN & 657 / 191 & 701 / 147 & 753 / 327 \\
+Good: FP / TN & 52 / 197 & 42 / 207 & 25 / 937 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Labelled Defects and Operating Point}
+Fig.~\ref{fig:operating}A shows that more labelled defects help, up to a point. On the same held-out defects, training the head on 60\% instead of 10 defective images raises AUROC from 87.1 to 89.2 in camera mode and from 92.0 to 93.6 in 3D mode, and 70\% adds almost nothing more (89.4 and 93.9), while the spread over seeds about halves. Per class (Fig.~\ref{fig:operating}B), VisA classes give fewer than 7\% false alarms, but on MVTec 3D-AD tire (66\%), cookie (48\%), bagel (31\%) and potato (30\%) flag many good parts, and recall is lowest on capsules (39\%) and pcb3 (50\%). A per-class threshold fitted on the head's training images raised the mean balanced accuracy only slightly (camera 76.6 to 77.1, 3D 79.6 to 81.8): ten defective images are too few to place a threshold reliably.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_demo.png}
-\caption{Output on an unseen defective dowel (ground truth: bent). Left to right: input, SAM segments, anomaly map with the box given to Qwen3-VL. Title: predicted probability and the generated description.}
-\label{fig:demo}
+\includegraphics[width=\columnwidth]{fig_operating.pdf}
+\caption{(A) AUROC on MVTec 3D-AD against the number of defective images given to the head, on the same held-out 30\% of defects (mean $\pm$ SD, 10 seeds). (B) Defects caught against false alarms per class in camera mode at threshold 0.5.}
+\label{fig:operating}
 \end{figure}
 
-\section{Preliminary Research Questions}
-\begin{enumerate}
-\item[RQ1] How accurate is one segmentation-aware pipeline from a camera alone, how much more accurate does it become when a 3D scanner is added, and how much of that gap can foundation-model features close?
-\item[RQ2] Are DINO and CLIP features complementary to ImageNet CNN features inside SegAD, and does this hold on a second dataset?
-\item[RQ3] Can the explanation be made reliable? A 2B vision-language model named the right type in 41.5\% of cases, so what box, prompt or model would raise this?
-\end{enumerate}
+\subsection{Defect Descriptions}
+Fig.~\ref{fig:explain}A shows outputs on unseen images. On the 316 evaluation images the box centre lies on the defect in 49.1\% of cases and the sentence names the right type in 40.8\% (Fig.~\ref{fig:explain}B). Colour, combined and crack defects are usually named (87.5\%, 96.7\%, 62.5\%), but bent, cut and open are almost never (0\%, 1.6\%, 0\%). In Fig.~\ref{fig:explain}A, a bent dowel and an open rope are both described as a ``missing piece''. Qwen3-VL alone is not a substitute for the detector: as a zero-shot yes/no detector it reaches 73.0 AUROC on MVTec 3D-AD, against 87.5 for camera mode, and it flagged no defective dowel at all, which is why GeoAD leaves the decision to the detector.
 
-\section{Conclusion}
-The literature shows a clear trade-off: colour-only detectors are cheap but miss shape defects, colour-plus-3D detectors are accurate but need an industrial sensor, and vision-language models are flexible but not yet reliable detectors. Our preliminary results suggest that one segmentation-aware pipeline can serve both kinds of inspection station: with foundation-model features it reaches 87.5 from a camera alone, and 92.1 when a 3D scanner is added, while depth estimated from a single photo does not replace the scanner. Next steps are to test both modes on a second dataset (VisA has colour only; Eyecandies~\cite{eyecandies} has colour and depth), to test refitting on a new capture setup, and to make the generated descriptions reliable, since they currently name the right defect type in only 41.5\% of cases.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_explain.pdf}
+\caption{(A) Camera-mode outputs on unseen defective images: probability, box given to Qwen3-VL (red), ground truth (cyan) and the generated description; parts below the class threshold get no description. (B) Description quality per defect type on 316 images (dashed: overall). (C) Defect probability from the carrot detector (one seed) on unseen test images from its own station and on 74 phone photos with a different camera, lighting and carrot variety.}
+\label{fig:explain}
+\end{figure*}
+
+\subsection{Dependence on the Capture Setup}
+Camera mode was evaluated on colour images from the same station as its training images. Applied to 74 phone photos of carrots, the carrot detector scored 45.2 AUROC, chance level, and gave nearly every photo, good or bad, a defect probability near 0.97 (Fig.~\ref{fig:explain}C). Everything in the photo differs from the training images: camera, lighting, background and carrot variety, so the detector reports the whole image as anomalous. The zero-shot language model scored higher on the same photos (88.5) but, as shown above, lower on the station images. GeoAD therefore has to be trained with the same camera, the same lighting and the same product as it will inspect, from that station's good images and about ten defective ones, and refitted whenever the setup changes. Any fixed camera should work after refitting, but we have tested only the dataset's own sensors.
+
+\subsection{Limitations and Challenges}
+The main challenges were segments that are consistent across images (solved by object/background instead of colour parts, Section~III-B), fitting three feature extractors and SAM into 8~GB of GPU memory, and choosing a threshold from only ten defective images. The remaining limitations are the false alarms on tire, cookie, bagel and potato at a fixed threshold, the wrong object masks on two VisA classes, the weak description of shape defects, and the need to refit per station.
+
+\section{Ablation Analysis}
+Each component was added one at a time on top of the previous one (Table~\ref{tab:results}, Fig.~\ref{fig:results}C). Splitting the anomaly map into object and background raises AUROC on MVTec 3D-AD from 78.6 to 82.4, adding DINO as a second detector to 85.2, and adding CLIP as a third to 87.5. Each step improves AUROC in all 10 seeds (paired gains $+3.8\pm1.0$, $+2.8\pm1.2$ and $+2.3\pm0.8$). On VisA the same steps give $+1.5$, $+3.0$ and $+2.4$, again positive in all 10 seeds. The object/background rule was designed after inspecting the first four MVTec 3D-AD classes; on the six classes not inspected it gives $+3.9$, so it is not fitted to those four.
+
+Three other choices did not help and were dropped: four colour parts instead of object/background (78.7), cropping each image to the SAM object (79.4 with WideResNet-50) and 384~px input instead of 256~px (83.9 with WideResNet-50 and DINO, against 85.2 at 256~px). Cropping helped small objects such as the cable gland but cost 24 points on foam, whose texture fills the image.
+
+For the descriptions, the DINO map was chosen for the box because its box centre fell on the defect most often on 632 defective images that are not used in the evaluation; moving the box from the WideResNet-50 map to the DINO map raised localisation from 37.7\% to 49.1\% without improving the type. On a separate set of 78 images, showing the model a defect-free reference image lowered type match (34.6\% vs.\ 41.0\%), and adding a close-up of the box raised it to 46.2\%, which is not significant at that size.
+
+\section{Conclusion and Future Work}
+This work presents GeoAD, a defect inspection pipeline that runs from a fixed colour camera, becomes more accurate when a 3D scanner is added, and describes each detected defect in words. Object/background segments from SAM and anomaly maps from three pretrained feature extractors raise SegAD from 78.6 to 87.5 AUROC on MVTec 3D-AD with the camera alone and to 92.1 with scanner depth, and the same components raise VisA from 86.9 to 93.9; every component helps in every seed on both datasets. Objectives (i) to (iii) were met: the camera recovers about two thirds of what the scanner adds, so the scanner remains worthwhile for products whose defects change shape more than colour, such as potatoes and cookies. Objective (iv) was met only in part: the descriptions locate the defect about half the time but name the right type in only 41\% of cases, so an operator still has to check them. The detector must also be fitted per station, camera and lighting, and gives many false alarms on four MVTec 3D-AD classes at a fixed threshold. Future studies should fine-tune the language model on labelled defect types, test refitting on a new station, choose thresholds from more labelled defects, and evaluate 3D mode on a second colour-and-depth dataset such as Eyecandies~\cite{eyecandies}.
 
 \begin{thebibliography}{00}
 \bibitem{survey} J. Liu, G. Xie, J. Wang, S. Li, C. Wang, F. Zheng and Y. Jin, ``Deep industrial image anomaly detection: A survey,'' \emph{Machine Intelligence Research}, vol. 21, no. 1, pp. 104--135, 2024.
-\bibitem{patchcore} K. Roth, L. Pemula, J. Zepeda, B. Sch\"olkopf, T. Brox and P. Gehler, ``Towards total recall in industrial anomaly detection,'' in \emph{Proc. CVPR}, 2022.
-\bibitem{mvtec3d} P. Bergmann, X. Jin, D. Sattlegger and C. Steger, ``The MVTec 3D-AD dataset for unsupervised 3D anomaly detection and localization,'' in \emph{Proc. VISAPP}, 2022.
+\bibitem{segad} A. Baitieva, D. Hurych, V. Besnier and O. Bernard, ``Supervised anomaly detection for complex industrial images,'' in \emph{Proc. CVPR}, 2024.
+\bibitem{patchcore} K. Roth, L. Pemula, J. Zepeda, B. Sch\"olkopf, T. Brox and P. Gehler, ``Towards total recall in industrial anomaly detection,'' in \emph{Proc. CVPR}, 2022, pp. 14318--14328.
+\bibitem{wrn} S. Zagoruyko and N. Komodakis, ``Wide residual networks,'' in \emph{Proc. BMVC}, 2016.
+\bibitem{xgboost} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. ACM SIGKDD}, 2016, pp. 785--794.
+\bibitem{sam} A. Kirillov \emph{et al.}, ``Segment anything,'' in \emph{Proc. ICCV}, 2023.
+\bibitem{visa} Y. Zou, J. Jeong, L. Pemula, D. Zhang and O. Dabeer, ``SPot-the-difference self-supervised pre-training for anomaly detection and segmentation,'' in \emph{Proc. ECCV}, 2022. Dataset: \url{https://github.com/amazon-science/spot-diff}
+\bibitem{mvtec3d} P. Bergmann, X. Jin, D. Sattlegger and C. Steger, ``The MVTec 3D-AD dataset for unsupervised 3D anomaly detection and localization,'' in \emph{Proc. VISAPP}, 2022. Dataset: \url{https://www.mvtec.com/company/research/datasets/mvtec-3d-ad}
 \bibitem{btf} E. Horwitz and Y. Hoshen, ``Back to the feature: Classical 3D features are (almost) all you need for 3D anomaly detection,'' in \emph{Proc. CVPR Workshops}, 2023.
 \bibitem{m3dm} Y. Wang, J. Peng, J. Zhang, R. Yi, Y. Wang and C. Wang, ``Multimodal industrial anomaly detection via hybrid fusion,'' in \emph{Proc. CVPR}, 2023.
-\bibitem{segad} A. Baitieva, D. Hurych, V. Besnier and O. Bernard, ``Supervised anomaly detection for complex industrial images,'' in \emph{Proc. CVPR}, 2024.
-\bibitem{sam} A. Kirillov \emph{et al.}, ``Segment anything,'' in \emph{Proc. ICCV}, 2023.
+\bibitem{shapeguided} Y.-M. Chu, C. Liu, T.-I. Hsieh, H.-T. Chen and T.-L. Liu, ``Shape-guided dual-memory learning for 3D anomaly detection,'' in \emph{Proc. ICML}, 2023.
 \bibitem{dino} M. Caron, H. Touvron, I. Misra, H. J\'egou, J. Mairal, P. Bojanowski and A. Joulin, ``Emerging properties in self-supervised vision transformers,'' in \emph{Proc. ICCV}, 2021.
 \bibitem{clip} A. Radford \emph{et al.}, ``Learning transferable visual models from natural language supervision,'' in \emph{Proc. ICML}, 2021.
 \bibitem{winclip} J. Jeong, Y. Zou, T. Kim, D. Zhang, A. Ravichandran and O. Dabeer, ``WinCLIP: Zero-/few-shot anomaly classification and segmentation,'' in \emph{Proc. CVPR}, 2023.
 \bibitem{anomalyclip} Q. Zhou, G. Pang, Y. Tian, S. He and J. Chen, ``AnomalyCLIP: Object-agnostic prompt learning for zero-shot anomaly detection,'' in \emph{Proc. ICLR}, 2024.
-\bibitem{qwen3vl} Qwen Team, ``Qwen3-VL technical report,'' arXiv:2511.21631, 2025.
-\bibitem{shapeguided} Y.-M. Chu, C. Liu, T.-I. Hsieh, H.-T. Chen and T.-L. Liu, ``Shape-guided dual-memory learning for 3D anomaly detection,'' in \emph{Proc. ICML}, 2023.
-\bibitem{eyecandies} L. Bonfiglioli, M. Toschi, D. Silvestri, N. Fioraio and D. De Gregorio, ``The Eyecandies dataset for unsupervised multimodal anomaly detection and localization,'' in \emph{Proc. ACCV}, 2022.
 \bibitem{anomalygpt} Z. Gu, B. Zhu, G. Zhu, Y. Chen, M. Tang and J. Wang, ``AnomalyGPT: Detecting industrial anomalies using large vision-language models,'' in \emph{Proc. AAAI}, 2024.
 \bibitem{mmad} X. Jiang \emph{et al.}, ``MMAD: A comprehensive benchmark for multimodal large language models in industrial anomaly detection,'' in \emph{Proc. ICLR}, 2025.
+\bibitem{qwen3vl} Qwen Team, ``Qwen3-VL technical report,'' arXiv:2511.21631, 2025.
+\bibitem{pytorch} A. Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \emph{Proc. NeurIPS}, 2019.
+\bibitem{transformers} T. Wolf \emph{et al.}, ``Transformers: State-of-the-art natural language processing,'' in \emph{Proc. EMNLP: System Demonstrations}, 2020, pp. 38--45.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{carrot} R. Das and T. Sarkar, ``Good and bad classification of fresh carrot,'' Mendeley Data, V1, 2025, doi: 10.17632/ww83r63rtr.1.
 \bibitem{dav2} L. Yang, B. Kang, Z. Huang, Z. Zhao, X. Xu, J. Feng and H. Zhao, ``Depth Anything V2,'' in \emph{Proc. NeurIPS}, 2024.
+\bibitem{eyecandies} L. Bonfiglioli, M. Toschi, D. Silvestri, N. Fioraio and D. De Gregorio, ``The Eyecandies dataset for unsupervised multimodal anomaly detection and localization,'' in \emph{Proc. ACCV}, 2022.
 \end{thebibliography}
 
 \end{document}
