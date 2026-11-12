@@ -35,7 +35,7 @@ scanner is also available, built from published models:
 | `explainad/head.py` | SegAD head: XGBoost classifier, fixed hyper-parameters |
 | `pipeline.py` | MVTec 3D-AD: data loading, `fit` (maps), `eval` (heads + metrics), `calibrate`, `explain` (one image) |
 | `visa.py` | VisA: data preparation, fit, eval, calibrate (reuses `pipeline.py`) |
-| `improve.py`, `improve2.py` | ablations (cropping, DINO, 384 px, CLIP) |
+| `ablation.py` | ablation (Sec. VI): crop, DINO, CLIP, 384 px input |
 | `more_defects.py` | more labelled defects: 10 vs 60 % vs 70 % |
 | `vlm_eval.py`, `vlm_detect_probe.py` | description quality; Qwen3-VL as a zero-shot detector |
 | `app.py` | Streamlit web demo |
@@ -73,8 +73,7 @@ python visa.py calibrate   # per-class demo threshold -> cache_visa/thresholds.j
 Further experiments and figures:
 
 ```
-python improve.py fit && python improve.py eval      # ablation round 1 -> results/report_improve.txt
-python improve2.py fit && python improve2.py eval    # ablation round 2 -> results/report_improve2.txt
+python ablation.py fit && python ablation.py eval    # ablation -> results/report_ablation.txt
 python more_defects.py                               # -> results/more_defects.txt
 python vlm_eval.py                                   # description quality -> results/vlm_eval.txt
 python vlm_detect_probe.py                           # zero-shot Qwen3-VL detector -> results/vlm_detect.txt
@@ -84,8 +83,7 @@ python report/make_figures.py figs                   # CPU: all report/fig_*.pdf
 ```
 
 Models download from Hugging Face on first use (`facebook/sam-vit-base`, `facebook/dino-vitb8`,
-`openai/clip-vit-base-patch16`, `Qwen/Qwen3-VL-2B-Instruct`). `scripts/watchdog.ps1` is an optional laptop GPU
-guard and is not needed to reproduce anything.
+`openai/clip-vit-base-patch16`, `Qwen/Qwen3-VL-2B-Instruct`).
 
 ## Where each number in the paper comes from
 
@@ -95,7 +93,7 @@ guard and is not needed to reproduce anything.
 | Table II (VisA column) | `results/report_visa.txt`, `results/per_seed_visa.csv` |
 | Table III (accuracy, precision, recall, F1, confusion matrix) | `results/classification.txt`, `results/classification_visa.txt` |
 | Fig. 5 (operating point, more defects) | `results/operating_point*.txt`, `results/more_defects.txt` |
-| Ablations (Sec. VI) | `results/report_improve.txt`, `results/report_improve2.txt` |
+| Ablations (Sec. VI) | `results/report_ablation.txt`, `results/per_seed_ablation.csv` |
 | Descriptions (Sec. V-F), zero-shot VLM | `results/vlm_eval.txt`, `results/vlm_detect.txt` |
 | Phone photos (Sec. V-G) | `report/fig_phone.json` |
 
@@ -117,8 +115,8 @@ At threshold 0.5 on the held-out images: camera mode 77.9 % accuracy, 92.7 % pre
 Protocol: SegAD head trained on validation/good plus 10 defective test images per seed (official SegAD seeds),
 evaluated on the remaining test images.
 
-Ablations: starting from SAM object/background, cropping each image to the SAM object gives 79.4, DINO 85.2, both
-84.2; from there, 384 px input 83.9, CLIP 87.5, both 86.2. More labelled defects (same held-out 30 % of defects in
+Ablations (`results/report_ablation.txt`), all on SAM object/background: WRN50 82.4, cropped to the SAM object 79.4;
++ DINO 85.2, cropped 84.2, at 384 px 83.9; + CLIP 87.5, at 384 px 86.2. More labelled defects (same held-out 30 % of defects in
 every setting, so not the SegAD protocol): 10 / 60 % / 70 % of the defective images give 87.1 / 89.2 / 89.4 in
 camera mode and 92.0 / 93.6 / 93.9 in 3D mode.
 

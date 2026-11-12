@@ -1,5 +1,5 @@
 """Does the SegAD head (and its threshold) get better with more defective training images? Pre-registered
-2026-10-24 before any number. Main results (10 defective images, SegAD protocol) are not changed by this.
+before any number was seen. Main results (10 defective images, SegAD protocol) are not changed by this.
 
 Per class and seed (the 10 official seeds): 30 % of the defective test images are held out, and every setting is
 tested on exactly those plus all test/good images. From the remaining 70 % the head is trained on validation/good

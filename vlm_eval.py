@@ -1,7 +1,7 @@
-"""How good is the VLM explanation? Pre-registered 2026-10-07 before any number.
+"""How good is the VLM explanation? Pre-registered before any number was seen.
 
 Sample: 8 random defective test images per (class, defect type), seed 0, excluding images the demo head
-trained on. The box comes from the cached DINO map (same rule as the demo; WRN50 until 11-10: 37.7 % localised),
+trained on. The box comes from the cached DINO map (same rule as the demo; the WRN50 map localised 37.7 %),
 no detection gate.
   localised = box centre lies inside the ground-truth defect mask.
   type match = description contains a keyword for the true type (table below; 'combined' = any keyword).

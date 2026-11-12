@@ -1,5 +1,5 @@
 """Second dataset, camera mode only: VisA (Zou et al., ECCV 2022; 12 factory-style classes, colour images, no 3D scans).
-Pre-registered 2026-11-10 before any code was run or any number seen; run once, every arm reported.
+Pre-registered before any code was run or any number seen; run once, every arm reported.
 
 Question (RQ2): do the camera-mode gains measured on MVTec 3D-AD (SAM object/background, then DINO, then CLIP as extra
 PatchCore detectors) hold on a second dataset?

@@ -1,4 +1,4 @@
-"""ExplainAD: SAM (object/background) -> SegAD on PatchCore maps from WRN50, DINO and CLIP (is it defective,
+"""GeoAD: SAM (object/background) -> SegAD on PatchCore maps from WRN50, DINO and CLIP (is it defective,
 where) -> Qwen3-VL (what is wrong, in words).
 
 MVTec 3D-AD images, read from data/mvtec3d (never written). Every stage caches
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import time
 from pathlib import Path
 
 import joblib
@@ -36,7 +35,6 @@ SIZE = parts.SIZE
 N_KMEANS_IMAGES = 40   # train/good images whose SAM masks define the part types
 SEEDS = [333, 576, 725, 823, 831, 902, 226, 598, 874, 589]   # official SegAD seeds
 BAD_PARTS = 10         # defective images the head sees per seed (SegAD is supervised)
-COOL = 1.0             # GPU rest after each SAM image, x its compute time. 0.2+batch 64 hit 117 W (13:07); 0.5 hit 136 W twice in a row (15:09)
 VLM_ID = "Qwen/Qwen3-VL-2B-Instruct"
 
 GEOMETRIC = {"bent", "cut", "hole", "crack", "open", "thread"}
@@ -103,7 +101,7 @@ def fit(cls: str, dets: int = 4) -> None:
 
 
 # The three PatchCore detectors SegAD combines. DINO (ICCV 2021) added +2.8 AUROC and CLIP
-# (ICML 2021) another +2.3 in the pre-registered ablations (improve.py, improve2.py). CLIP keeps
+# (ICML 2021) another +2.3 in the pre-registered ablations (ablation.py). CLIP keeps
 # batch 2, as in its ablation: batch size changes PatchCore's random memory-bank sample.
 # The fourth, optional detector is the 3D mode: PatchCore-WRN50 on real sensor depth. Camera-only
 # mode uses the first three; with a 3D scanner, all four.
@@ -115,10 +113,7 @@ def detectors(cls: str):
 
 
 def _masks(rgb: np.ndarray) -> list[np.ndarray]:
-    t0 = time.perf_counter()
-    m = parts.sam_masks(rgb)
-    time.sleep(COOL * (time.perf_counter() - t0))
-    return m
+    return parts.sam_masks(rgb)
 
 
 # ---------------------------------------------------------------- eval
@@ -140,7 +135,7 @@ def features(cls: str) -> dict[str, np.ndarray]:
                               ("with 3D scanner: + real depth", 4))}}
 
 
-# Added after the first 4 classes (09-28): colour-clustered parts flip between images (a darker
+# Added after the first 4 classes: colour-clustered parts flip between images (a darker
 # defective carrot lands in another cluster), so per-part stats are noisy. Object vs background
 # is more stable. Background = the part cluster that fills the image border (objects sit in the
 # middle); everything else, including pixels no SAM mask covers, is object. Chosen over an
@@ -207,7 +202,7 @@ def report(classes: list[str], feats=None, name: str = "report") -> None:
                      "AUROC per class (all defects, mean over seeds):", per_cls.to_string()])
     (RESULTS / f"{name}.txt").write_text(txt, encoding="utf-8")
     print(txt)
-    if not OPS:   # improve.py / improve2.py arms are not demo heads: keep the existing file
+    if not OPS:   # ablation.py arms are not demo heads: keep the existing file
         return
     c = pd.DataFrame(OPS, columns=["cls", "seed", "arm", "tp", "fn", "fp", "tn"])
     c["recall"], c["false_alarm"] = 100 * c.tp / (c.tp + c.fn), 100 * c.fp / (c.fp + c.tn)
@@ -238,7 +233,7 @@ def classification_report(c: pd.DataFrame) -> str:
 
 
 # ---------------------------------------------------------------- calibrate
-# Per-class defect threshold for the demo (does not touch AUROC). Rule fixed 2026-10-13 before
+# Per-class defect threshold for the demo (does not touch AUROC). Rule fixed before
 # looking at its test results: leave-one-out over the demo head's own training images (validation
 # good + its 10 defective), then the slider value (0.05 steps) with the best balanced accuracy on
 # those left-out probabilities; ties go to the value nearest 0.5. Test images are never used.
@@ -295,7 +290,7 @@ _VLM: dict = {}
 
 def describe(image: Image.Image, cls: str, free: bool = True) -> str:
     """One-sentence description. free=False keeps the VLM on the GPU for batch use (vlm_eval.py).
-    Tried 11-10: adding a defect-free image of the class as a reference; type named right 34.6 % vs 41.0 % (78 images), dropped."""
+    Tried: adding a defect-free image of the class as a reference; type named right 34.6 % vs 41.0 % (78 images), dropped."""
     from transformers import AutoModelForImageTextToText, AutoProcessor
     if "m" not in _VLM:
         _VLM["p"] = AutoProcessor.from_pretrained(VLM_ID)
@@ -330,7 +325,7 @@ def inspect(rgb: np.ndarray, cls: str, depth: np.ndarray | None = None, threshol
         det.bank = torch.load(bank_f).to(det.device)
         maps.append(det.score((depth if name == "depth" else rgb)[None], batch=1)[0])
     # heatmap and box in the panel: depth map in 3D mode, else DINO. The DINO box centre lies on the defect in 56.0 %
-    # of 632 defective images outside vlm_eval's sample, WRN50 38.3 %, CLIP 47.5 %, the three averaged 49.4 % (11-10)
+    # of 632 defective images outside vlm_eval's sample, WRN50 38.3 %, CLIP 47.5 %, the three averaged 49.4 %
     amap = maps[-1] if depth is not None else maps[1]
     clf = XGBClassifier()
     clf.load_model(CACHE / f"{'head3d' if depth is not None else 'head'}_{cls}.json")
