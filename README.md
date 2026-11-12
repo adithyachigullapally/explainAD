@@ -1,6 +1,6 @@
 # GeoAD: Camera-Based Defect Inspection with 3D Depth and Language Explanations
 
-Code for the CSD361 (Introduction to Machine Learning) final report, `report/main.tex`.
+Code for the CSD361 (Introduction to Machine Learning) final report, `report/GeoAD_report.pdf`.
 Team: Adithya Chigullapally (2410110110), Indraneel Ghosh (2410110146), Nikhil Sharma (2410110219),
 Shiv Nadar University. (The repository and Python package are named `ExplainAD` / `explainad`, the project's
 working name; the paper calls the method GeoAD.)
@@ -39,8 +39,8 @@ scanner is also available, built from published models:
 | `more_defects.py` | more labelled defects: 10 vs 60 % vs 70 % |
 | `vlm_eval.py`, `vlm_detect_probe.py` | description quality; Qwen3-VL as a zero-shot detector |
 | `app.py` | Streamlit web demo |
+| `report/GeoAD_report.pdf` | the paper |
 | `report/make_figures.py` | every figure of the paper, from `results/` and the caches |
-| `report/main.tex` | the paper (IEEEtran); `report/GeoAD_report_overleaf.zip` is the Overleaf upload |
 | `results/` | all result logs the paper's numbers come from |
 
 ## Run
