@@ -47,11 +47,13 @@ scanner is also available, built from published models:
 
 Needs an NVIDIA GPU with CUDA (8 GB is enough) for `fit`, `explain`, the web demo, the VLM scripts and the
 `examples`/`phone` figures; `eval`, `calibrate`, `more_defects.py` and `make_figures.py figs` run on the CPU from the
-cache that `fit` writes. Python 3.12; exact package versions in `requirements.txt`.
+cache that `fit` writes. Python 3.12; exact package versions in `requirements.txt`. The fitted models (about 11 GB)
+are not included, so `fit` must run once before anything else (about 50 min for MVTec 3D-AD, 2 h for VisA, on an
+8 GB laptop GPU). Without a GPU, every number in the paper can still be checked in `results/` (see the table below).
 
 ```
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate             # Linux / macOS: source .venv/bin/activate
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu130   # plain PyPI gives CPU-only torch on Windows
 python pipeline.py fit         # SAM part maps + PatchCore (WRN50, DINO, CLIP, real depth) per class (~5 min/class, 8 GB laptop GPU)
 python pipeline.py eval        # SegAD heads for camera and 3D modes -> results/report.txt, classification.txt, operating_point.txt

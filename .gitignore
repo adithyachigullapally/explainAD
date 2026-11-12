@@ -6,7 +6,6 @@ data/
 __pycache__/
 *.pyc
 results/*.log
-results/fit_log.txt
 # publishers' PDFs, kept locally only
 papers/
 # rewritten by every Inspect click in the web demo
